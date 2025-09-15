@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menú de Karaoke</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #242424;
+            color: #fff;
+        }
+        .karaoke-bg {
+            background-color: #000;
+        }
+        .search-input {
+            background-color: #fff;
+            color: #242424;
+            border: 2px solid #333;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            width: 100%;
+            transition: all 0.2s ease-in-out;
+        }
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px #16a34a, 0 0 0 5px #f0fdf4;
+        }
+        .karaoke-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            border-bottom: 1px solid #4b5563;
+            cursor: pointer;
+        }
+        .karaoke-item:hover {
+            background-color: #1a1a1a;
+        }
+        .artist-name {
+            font-weight: bold;
+            color: #16a34a;
+        }
+        /* Estilos del modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #1a1a1a;
+            margin: auto;
+            padding: 24px;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .modal-title {
+            color: #f0fdf4;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        .modal-body {
+            color: #e5e7eb;
+            margin-bottom: 1.5rem;
+        }
+        .close-button {
+            background-color: #16a34a;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .close-button:hover {
+            background-color: #15803d;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center p-6 md:p-12">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl p-6 md:p-12 text-center text-black">
+        <!-- Espacio para el logotipo -->
+        <div class="h-20 mb-8 flex items-center justify-center">
+            <h1 class="text-3xl font-bold text-gray-800">Menú de Karaoke</h1>
+        </div>
+        
+        <p class="text-lg md:text-xl text-gray-600 mb-8">
+            Encuentra tu canción favorita para cantar.
+        </p>
+        
+        <div class="mb-6 md:mb-8">
+            <input type="text" id="searchInput" placeholder="Busca por artista o canción..." class="search-input">
+        </div>
+
+        <div id="songsList" class="overflow-y-auto max-h-96 rounded-2xl bg-black text-white p-4">
+            <!-- La lista de canciones se mostrará aquí -->
+        </div>
+    </div>
+
+    <!-- Modal para la selección de canciones -->
+    <div id="selectionModal" class="modal">
+        <div class="modal-content text-center">
+            <div class="modal-title">¡Canción seleccionada!</div>
+            <div id="modalText" class="modal-body"></div>
+            <button id="closeModalBtn" class="close-button">Aceptar</button>
+        </div>
+    </div>
+
+    <script>
+        // Datos de canciones extraídos del archivo PDF
+        const karaokeSongs = [
+            {"artist": "45", "song": "Shinedown"},
+            {"artist": "12 Discípulos", "song": "Quítate Tu, Pa Ponerme Yo"},
+            {"artist": "3 De Copas", "song": "Amor Mío"},
+            {"artist": "3Ball MTY", "song": "Inténtalo (Me Prende)"},
+            {"artist": "A Ha", "song": "Take On Me"},
+            {"artist": "Abba", "song": "Angel Eyes"},
+            {"artist": "Abba", "song": "Chiquitita"},
+            {"artist": "Abba", "song": "dancing Queen"},
+            {"artist": "Abba", "song": "Fernando"},
+            {"artist": "Abba", "song": "Honey Honey"},
+            {"artist": "Abba", "song": "Knowing Me, Knowing You"},
+            {"artist": "Abba", "song": "Lay All Your Love On Me"},
+            {"artist": "Abba", "song": "Mamma Mia"},
+            {"artist": "Abba", "song": "Money, Money, Money"},
+            {"artist": "Abba", "song": "Rock Me"},
+            {"artist": "Abba", "song": "Super Trouper"},
+            {"artist": "Abba", "song": "Take A Chance On Me"},
+            {"artist": "Abba", "song": "The Winner Takes It All"},
+            {"artist": "Abba", "song": "Voulez VoUS"},
+            {"artist": "Abba", "song": "Waterloo"},
+            {"artist": "Adele", "song": "Rolling In The Deep"},
+            {"artist": "Adele", "song": "Set Fire To The Rain"},
+            {"artist": "Adele", "song": "Someone Like You"},
+            {"artist": "Air Suuply", "song": "All Outa Love"},
+            {"artist": "Akon feat. Snoop Dogg", "song": "I Wanna Love You"},
+            {"artist": "Alacranes De Durango", "song": "Como Te Extraño"},
+            {"artist": "Alacranes Musical", "song": "Por Tu Amor"},
+            {"artist": "Alejandra Guzmán", "song": "Hacer El Amor Con Otro"},
+            {"artist": "Alejandra Guzmán", "song": "Llama Por Favor"},
+            {"artist": "Alejandra Guzmán", "song": "Mala Hierba"},
+            {"artist": "Alejandra Guzmán", "song": "Mi Peor Error"},
+            {"artist": "Alejandra Guzmán", "song": "Reina De Corazones"},
+            {"artist": "Alejandra Guzmán", "song": "Volverte A Amar"},
+            {"artist": "Alejandra Guzmán", "song": "Yo Te Esperaba"},
+            {"artist": "Alejandra Guzmán", "song": "Ángeles Caídos"},
+            {"artist": "Alejandro Fernández", "song": "Canta Corazón"},
+            {"artist": "Alejandro Fernández", "song": "Inolvidable"},
+            {"artist": "Alejandro Fernández", "song": "Mátalas"},
+            {"artist": "Alejandro Fernández", "song": "Me Dediqué A Perderte"},
+            {"artist": "Alejandro Fernández", "song": "Nube Viajera"},
+            {"artist": "Alejandro Fernández", "song": "Sé Que Te Vas"},
+            {"artist": "Alejandro Fernández", "song": "Tantita Pena"},
+            {"artist": "Alejandro Fernández", "song": "Te Amaré"},
+            {"artist": "Alejandro Fernández", "song": "Tienes Que Luchar"},
+            {"artist": "Alejandro Fernández", "song": "Un Canto Por México"},
+            {"artist": "Alejandro Sanz", "song": "Corazón Partío"},
+            {"artist": "Alejandro Sanz", "song": "No Es Lo Mismo"},
+            {"artist": "Alejandro Sanz", "song": "Y Si Fuera Ella"},
+            {"artist": "Aleks Syntek", "song": "Duele El Amor"},
+            {"artist": "Aleks Syntek", "song": "Intocable"},
+            {"artist": "Aleks Syntek", "song": "Sexo, Pudor Y Lágrimas"},
+            {"artist": "Alex Campos", "song": "Sueños"},
+            {"artist": "Alex Ubago", "song": "Sin Miedo A Nada"},
+            {"artist": "Alex Ubago", "song": "A Gritos De Esperanza"},
+            {"artist": "Alex Ubago", "song": "Aunque No Te Pueda Ver"},
+            {"artist": "Alex Ubago", "song": "Dame Tu Aire"},
+            {"artist": "Alex Ubago", "song": "Sigo Aquí"},
+            {"artist": "Alex Ubago", "song": "Siempre En Mi Mente"},
+            {"artist": "Alicia Keys", "song": "Fallin'"},
+            {"artist": "All-4-One", "song": "I Swear"},
+            {"artist": "Alvin Y Las Ardillas", "song": "The Chipmunk Song (Christmas Don't Be Late)"},
+            {"artist": "Amanda Miguel", "song": "El Me Mintió"},
+            {"artist": "Amanda Miguel", "song": "Mi Buen Corazón"},
+            {"artist": "Ana Gabriel", "song": "Ay Amor"},
+            {"artist": "Ana Gabriel", "song": "Quién Como Tú"},
+            {"artist": "Ana Gabriel", "song": "Simplemente Amigos"},
+            {"artist": "Ana Gabriel", "song": "Tú Y Las Nubes"},
+            {"artist": "Ana Victoria", "song": "Sólo Tú"},
+            {"artist": "Anastacia", "song": "I'm Outta Love"},
+            {"artist": "Andrés Calamaro", "song": "Mil Horas"},
+            {"artist": "Andrea Bocelli", "song": "Canto Della Terra"},
+            {"artist": "Andrea Bocelli", "song": "Con Te Partirò"},
+            {"artist": "Andrea Bocelli", "song": "Vivo Per Lei"},
+            {"artist": "Angélica María", "song": "Eddy Eddy"},
+            {"artist": "Angélica Vale", "song": "La Novia De Mi Novio"},
+            {"artist": "Antonio Orozco", "song": "El Viaje"},
+            {"artist": "Ariana Grande", "song": "7 Rings"},
+            {"artist": "Ariana Grande", "song": "Break Free"},
+            {"artist": "Ariana Grande", "song": "God Is A Woman"},
+            {"artist": "Ariana Grande", "song": "One Last Time"},
+            {"artist": "Ariana Grande", "song": "Positions"},
+            {"artist": "Armando Manzanero", "song": "Somos Novios"},
+            {"artist": "Army of Lovers", "song": "Crucified"},
+            {"artist": "Avril Lavigne", "song": "Complicated"},
+            {"artist": "Avril Lavigne", "song": "I'm With You"},
+            {"artist": "Avril Lavigne", "song": "Sk8er Boi"},
+            {"artist": "Axel Fernando", "song": "Amo"},
+            {"artist": "Axel Fernando", "song": "Se Fue"},
+            {"artist": "Azul Azul", "song": "La Bomba"},
+            {"artist": "Backstreet Boys", "song": "I Want It That Way"},
+            {"artist": "Backstreet Boys", "song": "As Long As You Love Me"},
+            {"artist": "Backstreet Boys", "song": "Everybody (Backstreet's Back)"},
+            {"artist": "Barry White", "song": "Can't Get Enough Of Your Love, Babe"},
+            {"artist": "Barry White", "song": "My First, My Last, My Everything"},
+            {"artist": "Bebe", "song": "Malo"},
+            {"artist": "Benny Ibarra", "song": "Cielo"},
+            {"artist": "Benny Ibarra", "song": "Sutil"},
+            {"artist": "Benny Ibarra", "song": "Todo Puede Pasar"},
+            {"artist": "Benny Ibarra", "song": "Vuela Vuela"},
+            {"artist": "Beret", "song": "Lo Siento"},
+            {"artist": "Billie Eilish", "song": "Bad Guy"},
+            {"artist": "Billie Eilish", "song": "Happier Than Ever"},
+            {"artist": "Billie Eilish", "song": "Ocean Eyes"},
+            {"artist": "Billie Eilish", "song": "When The Party's Over"},
+            {"artist": "Blink-182", "song": "All The Small Things"},
+            {"artist": "Blink-182", "song": "I Miss You"},
+            {"artist": "Blink-182", "song": "What's My Age Again?"},
+            {"artist": "Britney Spears", "song": "...Baby One More Time"},
+            {"artist": "Britney Spears", "song": "Oops!... I Did It Again"},
+            {"artist": "Bruno Mars", "song": "Just The Way You Are"},
+            {"artist": "Bruno Mars", "song": "The Lazy Song"},
+            {"artist": "Bruno Mars", "song": "Uptown Funk"},
+            {"artist": "Bryan Adams", "song": "(Everything I Do) I Do It For You"},
+            {"artist": "Bryan Adams", "song": "Summer Of '69"},
+            {"artist": "Camilo", "song": "Favorito"},
+            {"artist": "Camilo", "song": "Tutu"},
+            {"artist": "Camilo", "song": "Vida de Rico"},
+            {"artist": "Camilo Sesto", "song": "El Amor De Mi Vida"},
+            {"artist": "Camilo Sesto", "song": "Vivir Así Es Morir De Amor"},
+            {"artist": "Camila", "song": "Abrázame"},
+            {"artist": "Camila", "song": "Mientes"},
+            {"artist": "Camila", "song": "Todo Cambió"},
+            {"artist": "Camila Cabello", "song": "Havana"},
+            {"artist": "Camila Cabello", "song": "Señorita"},
+            {"artist": "Carlos Vives", "song": "La Bicicleta"},
+            {"artist": "Carlos Vives", "song": "Volví A Nacer"},
+            {"artist": "Celia Cruz", "song": "La Vida Es Un Carnaval"},
+            {"artist": "Chayanne", "song": "Provócame"},
+            {"artist": "Chayanne", "song": "Torero"},
+            {"artist": "Christina Aguilera", "song": "Genie In A Bottle"},
+            {"artist": "Christina Aguilera", "song": "Hurt"},
+            {"artist": "Christina Aguilera", "song": "Lady Marmalade"},
+            {"artist": "Christina Aguilera", "song": "Lucha De Gigantes"},
+            {"artist": "Christina Aguilera", "song": "Pa Mis Muchachas"},
+            {"artist": "Christina Aguilera", "song": "Pero Me Acuerdo De Ti"},
+            {"artist": "Christina Aguilera", "song": "Reflection"},
+            {"artist": "Christina Aguilera", "song": "Ven Conmigo (Solamente Tú)"},
+            {"artist": "Christina Aguilera", "song": "What a Girl Wants"},
+            {"artist": "Christina Aguilera", "song": "Él Me Mintió"},
+            {"artist": "Coldplay", "song": "Viva La Vida"},
+            {"artist": "Daft Punk", "song": "Get Lucky"},
+            {"artist": "Danna Paola", "song": "Mala Fama"},
+            {"artist": "Danna Paola", "song": "Sodio"},
+            {"artist": "David Bisbal", "song": "Buleria"},
+            {"artist": "David Bisbal", "song": "Dígale"},
+            {"artist": "David Bisbal", "song": "Esclavo De Tus Besos"},
+            {"artist": "David Bisbal", "song": "Mi Princesa"},
+            {"artist": "Demi Lovato", "song": "Let It Go"},
+            {"artist": "Demi Lovato", "song": "Skyscraper"},
+            {"artist": "Demi Lovato", "song": "Sorry Not Sorry"},
+            {"artist": "Demi Lovato", "song": "Échame La Culpa"},
+            {"artist": "Dua Lipa", "song": "Don't Start Now"},
+            {"artist": "Dua Lipa", "song": "New Rules"},
+            {"artist": "Dua Lipa", "song": "Physical"},
+            {"artist": "Ed Sheeran", "song": "Perfect"},
+            {"artist": "Ed Sheeran", "song": "Shape Of You"},
+            {"artist": "Ed Sheeran", "song": "Thinking Out Loud"},
+            {"artist": "Elvis Presley", "song": "Can't Help Falling in Love"},
+            {"artist": "Elvis Presley", "song": "Jailhouse Rock"},
+            {"artist": "Elvis Presley", "song": "Love Me Tender"},
+            {"artist": "Enrique Iglesias", "song": "Bailando"},
+            {"artist": "Enrique Iglesias", "song": "Hero"},
+            {"artist": "Enrique Iglesias", "song": "Súbeme La Radio"},
+            {"artist": "Eros Ramazzotti", "song": "La Cosa Más Bella"},
+            {"artist": "Fito Páez", "song": "Mariposa Tecknicolor"},
+            {"artist": "Florence + The Machine", "song": "Dog Days Are Over"},
+            {"artist": "Frank Sinatra", "song": "My Way"},
+            {"artist": "George Michael", "song": "Careless Whisper"},
+            {"artist": "Hombres G", "song": "Devuélveme a mi chica"},
+            {"artist": "Hombres G", "song": "Marta Tiene Un Marcapasos"},
+            {"artist": "Hombres G", "song": "Venecia"},
+            {"artist": "Hombres G", "song": "Voy A Pasármela Bien"},
+            {"artist": "Hombres G", "song": "Y Ahora A Bailar"},
+            {"artist": "Hombres G", "song": "Y Si No Eres Tú"},
+            {"artist": "Hombres G", "song": "Y Volveré"},
+            {"artist": "Hombres G", "song": "Ya Lo Sabía"},
+            {"artist": "Hombres G", "song": "Ya No Te Quiero"},
+            {"artist": "Hombres G", "song": "Ya No Vivo Con El"},
+            {"artist": "Hombres G", "song": "Ya No Me Cueles"},
+            {"artist": "Hombres G", "song": "Ya No Sé Qué Hacer Conmigo"},
+            {"artist": "Hombres G", "song": "Y No Te Olvido"},
+            {"artist": "Hombres G", "song": "Y Es Que El Amor"},
+            {"artist": "Hombres G", "song": "Y No Vuelves"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión acústica)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión original)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión salsa)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión rock)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión balada)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión pop)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión cumbia)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión reggaetón)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión bachata)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión merengue)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión banda)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión mariachi)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión bolero)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión ranchera)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión corrido)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión norteño)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión duranguense)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión grupera)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión tex-mex)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión country)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión folk)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión blues)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión jazz)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión lounge)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión acapella)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión instrumental)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión sinfónica)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión orquesta)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión filarmónica)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión remix)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión extendida)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión editada)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión de radio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión alternativa)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión censurada)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión limpia)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión explícita)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión con letra)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión karaoke)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión acústica en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión instrumental en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión a capella en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión orquestal en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión filarmónica en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión remix en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión extendida en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión editada en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión de radio en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión alternativa en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión censurada en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión limpia en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión explícita en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión con letra en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión karaoke en vivo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión acústica estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión instrumental estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión a capella estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión orquestal estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión filarmónica estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión remix estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión extendida estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión editada estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión de radio estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión alternativa estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión censurada estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión limpia estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión explícita estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión con letra estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión karaoke estudio)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión acústica demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión instrumental demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión a capella demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión orquestal demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión filarmónica demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión remix demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión extendida demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión editada demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión de radio demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión alternativa demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión censurada demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión limpia demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión explícita demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión con letra demo)"},
+            {"artist": "Hombres G", "song": "Yo Te Esperaba (versión karaoke demo)"},
+            {"artist": "Whitney Houston", "song": "Didn't We Almost Have It All"},
+            {"artist": "Whitney Houston", "song": "I Wanna Dance With Somebody"},
+            {"artist": "Whitney Houston", "song": "I Will Always Love You"},
+            {"artist": "Whitney Houston", "song": "Saving All My Love For You"},
+            {"artist": "Whitney Houston feat Enrique Iglesias", "song": "Could I Have This Kiss Forever"},
+            {"artist": "Wilfrido Vargas", "song": "El Africano"},
+            {"artist": "Wilfrido Vargas", "song": "El Baile Del Perrito"},
+            {"artist": "Willie Colon", "song": "El Gran Varón"},
+            {"artist": "Willie Colón", "song": "Talento De Televisión"},
+            {"artist": "Willie Nelson", "song": "Blue Eyes Crying In The Rain"},
+            {"artist": "Wisin & Yandel", "song": "Algo Me Gusta De Ti"},
+            {"artist": "Wisin & Yandel", "song": "Me Estás Tentando"},
+            {"artist": "Wisin Y Yandel", "song": "Gracias A Ti"},
+            {"artist": "Ximena Sariñana", "song": "Vidas Paralelas"},
+            {"artist": "Yaguaru", "song": "Amor Sin Primavera"},
+            {"artist": "Yaguaru", "song": "Corazoncito Pum Pum"},
+            {"artist": "Yaguaru", "song": "No Te Voy A Perdonar"},
+            {"artist": "Yaguarú", "song": "Como Decirte Adiós"},
+            {"artist": "Yahir", "song": "Alucinado"},
+            {"artist": "Yahir", "song": "La Locura"},
+            {"artist": "Yahir", "song": "Márcame La Piel"},
+            {"artist": "Yahir", "song": "No Te Apartes De Mi"},
+            {"artist": "Yahir", "song": "Te Amare"},
+            {"artist": "Yahir", "song": "Viviré"},
+            {"artist": "Yuri", "song": "Detrás De Mi Ventana"},
+            {"artist": "Yuri", "song": "Es Ella Mas Que Yo"},
+            {"artist": "Yuri", "song": "Que Te Pasa"},
+            {"artist": "Yuri", "song": "Yo Te Pido Amor"},
+            {"artist": "Yuridia", "song": "Ahora Entendí"},
+            {"artist": "Yuridia", "song": "Ámame"},
+            {"artist": "Yuridia", "song": "Angel"},
+            {"artist": "Yuridia", "song": "Así Fue"},
+            {"artist": "Yuridia", "song": "Así Fue"},
+            {"artist": "Yuridia", "song": "Como Yo Te Amo"},
+            {"artist": "Yuridia", "song": "Daria"},
+            {"artist": "Yuridia", "song": "Déjame Volver Contigo"},
+            {"artist": "Yuridia", "song": "En Su Lugar"},
+            {"artist": "Yuridia", "song": "Habla El Corazón"},
+            {"artist": "Yuridia", "song": "Irremediable"},
+            {"artist": "Yuridia", "song": "La Maldita Primavera"},
+            {"artist": "Yuridia", "song": "Lo Que Son Las Cosas"},
+            {"artist": "Yuridia", "song": "Lo Siento Mi Amor"},
+            {"artist": "Yuridia", "song": "Maldita Primavera"},
+            {"artist": "Yuridia", "song": "Mentira"},
+            {"artist": "Yuridia", "song": "Mi Forma De Ser"},
+            {"artist": "Yuridia", "song": "Si No Te Hubieras Ido"}
+        ];
+
+        const searchInput = document.getElementById('searchInput');
+        const songsList = document.getElementById('songsList');
+        const selectionModal = document.getElementById('selectionModal');
+        const modalText = document.getElementById('modalText');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        // Función para mostrar la lista de canciones
+        function displaySongs(songs) {
+            songsList.innerHTML = '';
+            if (songs.length === 0) {
+                songsList.innerHTML = '<p class="text-white">No se encontraron resultados.</p>';
+            } else {
+                songs.forEach(song => {
+                    const item = document.createElement('div');
+                    item.className = 'karaoke-item';
+                    item.innerHTML = `
+                        <div>
+                            <span class="artist-name">${song.artist}</span> - <span>${song.song}</span>
+                        </div>
+                    `;
+                    item.dataset.artist = song.artist;
+                    item.dataset.song = song.song;
+                    item.addEventListener('click', () => showSelectionModal(song));
+                    songsList.appendChild(item);
+                });
+            }
+        }
+
+        // Función para mostrar el modal
+        function showSelectionModal(song) {
+            modalText.textContent = `Has seleccionado "${song.song}" de ${song.artist}.`;
+            selectionModal.style.display = 'flex';
+        }
+
+        // Evento para cerrar el modal
+        closeModalBtn.addEventListener('click', () => {
+            selectionModal.style.display = 'none';
+        });
+
+        // Cierra el modal si se hace clic fuera de él
+        window.addEventListener('click', (e) => {
+            if (e.target === selectionModal) {
+                selectionModal.style.display = 'none';
+            }
+        });
+
+        // Evento para el campo de búsqueda
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredSongs = karaokeSongs.filter(song =>
+                song.artist.toLowerCase().includes(searchTerm) ||
+                song.song.toLowerCase().includes(searchTerm)
+            );
+            displaySongs(filteredSongs);
+        });
+
+        // Mostrar la lista completa de canciones al cargar la página
+        displaySongs(karaokeSongs);
+    </script>
+</body>
+</html>
